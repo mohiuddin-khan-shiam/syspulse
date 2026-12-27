@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034
 # Read-only Linux telemetry collectors with deterministic --fixture-dir support.
 
 # Check records: pipe-delimited "name|status|value|threshold|message"
@@ -212,13 +213,13 @@ sp_collect_disks() {
         sp_add_check "inode_usage" "skip" "n/a" "warn>=${SP_INODE_WARN}%,crit>=${SP_INODE_CRIT}%" "df inode output unavailable"
     else
         local inode_worst="ok" max_ipct=0 max_imount="/"
-        local iline_idx=0 ifs itotal iused iavail ipct imount ist
+        local iline_idx=0 ifs itotal iused _iavail ipct imount ist
         while IFS= read -r line || [[ -n "${line}" ]]; do
             line="${line%$'\r'}"
             iline_idx=$((iline_idx + 1))
             (( iline_idx == 1 )) && continue
             [[ -z "${line}" ]] && continue
-            read -r ifs itotal iused iavail ipct imount <<< "${line}"
+            read -r ifs itotal iused _iavail ipct imount <<< "${line}"
             [[ -z "${imount:-}" || "${ipct}" == "-" ]] && continue
             local ipct_num="${ipct%\%}"
             sp_is_uint "${ipct_num}" || continue

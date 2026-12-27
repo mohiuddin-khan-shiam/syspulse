@@ -59,6 +59,7 @@ run_cmd() {
     LAST_RC=$?
     set -e
     LAST_OUT="$(cat -- "${out_file}")"
+    # shellcheck disable=SC2034
     LAST_ERR="$(cat -- "${err_file}")"
 }
 
