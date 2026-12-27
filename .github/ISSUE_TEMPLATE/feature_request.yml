@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new read-only collector, threshold, or output format.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Design Checklist
+      options:
+        - label: Strictly read-only (no host mutations)
+          required: true
+        - label: Includes deterministic --fixture-dir test coverage
+          required: true

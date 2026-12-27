@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: ShellCheck + TAP tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify LF line endings on shell scripts
+        run: |
+          if grep -rl $'\r' bin/ lib/ tests/test_syspulse.sh; then
+            echo "CRLF line endings detected in shell scripts." >&2
+            exit 1
+          fi
+
+      - name: Verify bash syntax (bash -n)
+        run: |
+          bash -n bin/syspulse lib/thresholds.sh lib/collect.sh lib/format.sh tests/test_syspulse.sh
+
+      - name: Run ShellCheck
+        run: |
+          shellcheck --version
+          shellcheck -x bin/syspulse lib/thresholds.sh lib/collect.sh lib/format.sh tests/test_syspulse.sh
+
+      - name: Run standalone TAP test suite
+        run: |
+          chmod +x bin/syspulse tests/test_syspulse.sh
+          bash tests/test_syspulse.sh
+
+      - name: Verify live read-only smoke run (JSON)
+        run: |
+          set +e
+          OUT="$(./bin/syspulse --format json)"
+          RC=$?
+          set -e
+          printf '%s' "${OUT}" | python3 -m json.tool >/dev/null
+          test "${RC}" -eq 0 -o "${RC}" -eq 1 -o "${RC}" -eq 2
+          echo "Live smoke run exited cleanly with code ${RC}"

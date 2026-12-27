@@ -1,0 +1,12 @@
+# Temporary outputs & editor artifacts
+*.tmp
+*.log
+out/
+dist/
+coverage/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

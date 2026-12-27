@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# syspulse - Portable, read-only Linux health-snapshot, diagnostics & alerting CLI.
+# Exit codes: 0 = ok, 1 = warn, 2 = critical, 3 = usage/config error.
+
+readonly SYSPULSE_VERSION="0.1.0"
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+SYSPULSE_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd -P)"
+if [[ -f "${SYSPULSE_ROOT}/lib/thresholds.sh" ]]; then
+    SYSPULSE_LIB_DIR="${SYSPULSE_ROOT}/lib"
+elif [[ -f "${SYSPULSE_ROOT}/lib/syspulse/thresholds.sh" ]]; then
+    SYSPULSE_LIB_DIR="${SYSPULSE_ROOT}/lib/syspulse"
+else
+    printf 'syspulse: error: unable to locate library directory under %s\n' "${SYSPULSE_ROOT}" >&2
+    exit 3
+fi
+
+# shellcheck source=lib/thresholds.sh
+source "${SYSPULSE_LIB_DIR}/thresholds.sh"
+# shellcheck source=lib/collect.sh
+source "${SYSPULSE_LIB_DIR}/collect.sh"
+# shellcheck source=lib/format.sh
+source "${SYSPULSE_LIB_DIR}/format.sh"
+
+sp_usage() {
+    cat <<'EOF'
+Usage: syspulse [OPTIONS]
+
+Portable, read-only Linux health-snapshot, diagnostics & alerting CLI.
+
+Options:
+  -f, --format FORMAT       Output format: text, json, or markdown (default: text)
+      --fixture-dir DIR     Read deterministic fixtures from DIR instead of live host
+      --dry-run             Validate options/config without failing on missing live tools
+      --cert HOST:PORT      Check TLS certificate expiry for HOST:PORT (repeatable)
+      --config FILE         Load safe KEY=VALUE threshold defaults from FILE
+      --no-color            Disable ANSI color output
+      --cpu-warn FLOAT      CPU load1/core warning threshold (default: 1.50)
+      --cpu-crit FLOAT      CPU load1/core critical threshold (default: 3.00)
+      --mem-warn PCT        Memory usage warning % (default: 80)
+      --mem-crit PCT        Memory usage critical % (default: 90)
+      --disk-warn PCT       Disk usage warning % (default: 80)
+      --disk-crit PCT       Disk usage critical % (default: 90)
+      --inode-warn PCT      Inode usage warning % (default: 80)
+      --inode-crit PCT      Inode usage critical % (default: 90)
+      --zombie-warn N       Zombie process count warning threshold (default: 1)
+      --zombie-crit N       Zombie process count critical threshold (default: 5)
+      --cert-warn-days N    TLS cert expiry warning days (default: 30)
+      --cert-crit-days N    TLS cert expiry critical days (default: 7)
+  -V, --version             Print version and exit
+  -h, --help                Show this help and exit
+
+Exit codes:
+  0  ok
+  1  warn
+  2  critical
+  3  usage or configuration error
+EOF
+}
+
+sp_main() {
+    local format="text"
+    local no_color=0
+    local config_file=""
+    local dry_run=0
+    local -a cert_targets=()
+
+    sp_init_defaults
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -h|--help)
+                sp_usage
+                exit 0
+                ;;
+            -V|--version)
+                printf 'syspulse %s\n' "${SYSPULSE_VERSION}"
+                exit 0
+                ;;
+            -f|--format)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                format="$2"
+                shift 2
+                ;;
+            --fixture-dir)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_FIXTURE_DIR="$2"
+                shift 2
+                ;;
+            --dry-run)
+                dry_run=1
+                shift
+                ;;
+            --cert)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                cert_targets+=("$2")
+                shift 2
+                ;;
+            --config)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                config_file="$2"
+                shift 2
+                ;;
+            --no-color)
+                no_color=1
+                shift
+                ;;
+            --cpu-warn)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_CPU_WARN="$2"
+                shift 2
+                ;;
+            --cpu-crit)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_CPU_CRIT="$2"
+                shift 2
+                ;;
+            --mem-warn)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_MEM_WARN="$2"
+                shift 2
+                ;;
+            --mem-crit)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_MEM_CRIT="$2"
+                shift 2
+                ;;
+            --disk-warn)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_DISK_WARN="$2"
+                shift 2
+                ;;
+            --disk-crit)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_DISK_CRIT="$2"
+                shift 2
+                ;;
+            --inode-warn)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_INODE_WARN="$2"
+                shift 2
+                ;;
+            --inode-crit)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_INODE_CRIT="$2"
+                shift 2
+                ;;
+            --zombie-warn)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_ZOMBIE_WARN="$2"
+                shift 2
+                ;;
+            --zombie-crit)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_ZOMBIE_CRIT="$2"
+                shift 2
+                ;;
+            --cert-warn-days)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_CERT_WARN_DAYS="$2"
+                shift 2
+                ;;
+            --cert-crit-days)
+                [[ $# -ge 2 ]] || { sp_die_usage "Missing value for $1"; }
+                SP_CERT_CRIT_DAYS="$2"
+                shift 2
+                ;;
+            --)
+                shift
+                if [[ $# -gt 0 ]]; then
+                    sp_die_usage "Unexpected positional argument: $1"
+                fi
+                ;;
+            -*)
+                sp_die_usage "Unknown option: $1"
+                ;;
+            *)
+                sp_die_usage "Unexpected positional argument: $1"
+                ;;
+        esac
+    done
+
+    if [[ -n "${config_file}" ]]; then
+        sp_load_config "${config_file}"
+    fi
+
+    case "${format}" in
+        text|json|markdown) ;;
+        *) sp_die_usage "Invalid format '${format}'. Expected: text, json, or markdown." ;;
+    esac
+
+    if [[ -n "${SP_FIXTURE_DIR}" && ! -d "${SP_FIXTURE_DIR}" ]]; then
+        sp_die_usage "Fixture directory does not exist: ${SP_FIXTURE_DIR}"
+    fi
+
+    sp_validate_all_thresholds
+
+    # shellcheck disable=SC2034
+    SP_DRY_RUN="${dry_run}"
+
+    SP_USE_COLOR=0
+    if [[ "${no_color}" -eq 0 && "${format}" == "text" && -z "${NO_COLOR:-}" && -t 1 ]]; then
+        SP_USE_COLOR=1
+    fi
+
+    SP_CERT_TARGETS=()
+    if [[ ${#cert_targets[@]} -gt 0 ]]; then
+        SP_CERT_TARGETS=("${cert_targets[@]}")
+    fi
+
+    sp_collect_all
+
+    local exit_code
+    exit_code="$(sp_status_to_exit_code "${SP_OVERALL_STATUS}")"
+
+    case "${format}" in
+        text)
+            sp_render_text "${exit_code}"
+            ;;
+        json)
+            sp_render_json "${exit_code}"
+            ;;
+        markdown)
+            sp_render_markdown "${exit_code}"
+            ;;
+    esac
+
+    exit "${exit_code}"
+}
+
+sp_main "$@"

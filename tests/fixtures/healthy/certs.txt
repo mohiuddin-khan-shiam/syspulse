@@ -1,0 +1,2 @@
+# Note: certs.txt uses format host:port|days_remaining|subject
+api.example.com:443|120|CN=api.example.com

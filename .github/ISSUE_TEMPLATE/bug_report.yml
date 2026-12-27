@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a bug or portability issue in syspulse.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Distro & Bash Version
+      placeholder: "e.g., Ubuntu 24.04 / GNU bash 5.2.21"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      description: Command(s) using --fixture-dir or read-only flags.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output & Exit Code
+      render: text

@@ -1,0 +1,23 @@
+name: Maintenance
+
+on:
+  schedule:
+    # Non-round UTC slot: Wednesdays at 03:41 UTC
+    - cron: "41 3 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scheduled-check:
+    name: Scheduled ShellCheck & fixture verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run ShellCheck and TAP fixture suite
+        run: |
+          shellcheck -x bin/syspulse lib/thresholds.sh lib/collect.sh lib/format.sh tests/test_syspulse.sh
+          bash tests/test_syspulse.sh
