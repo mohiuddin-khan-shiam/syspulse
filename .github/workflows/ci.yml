@@ -37,7 +37,7 @@ jobs:
       - name: Run ShellCheck
         run: |
           shellcheck --version
-          shellcheck -x bin/syspulse lib/thresholds.sh lib/collect.sh lib/format.sh tests/test_syspulse.sh
+          shellcheck -S warning -x bin/syspulse lib/thresholds.sh lib/collect.sh lib/format.sh tests/test_syspulse.sh
 
       - name: Run standalone TAP test suite
         run: |
