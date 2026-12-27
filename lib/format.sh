@@ -9,13 +9,13 @@ sp_json_escape() {
     for (( i = 0; i < len; i++ )); do
         ch="${s:i:1}"
         case "${ch}" in
-            '\\') out+='\\\\' ;;
-            '"')  out+='\\"' ;;
-            $'\b') out+='\\b' ;;
-            $'\f') out+='\\f' ;;
-            $'\n') out+='\\n' ;;
-            $'\r') out+='\\r' ;;
-            $'\t') out+='\\t' ;;
+            '\')   out+='\\' ;;
+            '"')   out+='\"' ;;
+            $'\b') out+='\b' ;;
+            $'\f') out+='\f' ;;
+            $'\n') out+='\n' ;;
+            $'\r') out+='\r' ;;
+            $'\t') out+='\t' ;;
             *)
                 printf -v ord '%d' "'${ch}"
                 if (( ord >= 0 && ord < 32 )); then
