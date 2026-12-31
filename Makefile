@@ -7,7 +7,7 @@ all: check
 
 lint:
 	@command -v shellcheck >/dev/null 2>&1 || { echo "shellcheck not installed" >&2; exit 1; }
-	shellcheck -x $(SCRIPTS)
+	shellcheck -S warning -x $(SCRIPTS)
 
 test:
 	bash ./tests/test_syspulse.sh

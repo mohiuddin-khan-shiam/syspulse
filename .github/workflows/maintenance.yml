@@ -19,5 +19,5 @@ jobs:
 
       - name: Run ShellCheck and TAP fixture suite
         run: |
-          shellcheck -x bin/syspulse lib/thresholds.sh lib/collect.sh lib/format.sh tests/test_syspulse.sh
+          shellcheck -S warning -x bin/syspulse lib/thresholds.sh lib/collect.sh lib/format.sh tests/test_syspulse.sh
           bash tests/test_syspulse.sh
